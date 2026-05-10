@@ -1,0 +1,755 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETFC • Unified Command</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Playfair+Display:wght@700&amp;display=swap');
+        
+        :root {
+            --gold: #D4AF37;
+        }
+        
+        .tail-container {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .header-font {
+            font-family: 'Playfair Display', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+        }
+
+        .nav-active {
+            background: linear-gradient(90deg, #D4AF37, #E63946);
+            color: white;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+        }
+
+        .data-tile {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .data-tile:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .fighter-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .live-dot {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .qr-code {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="tail-container bg-black text-white min-h-screen overflow-hidden">
+    <div class="flex h-screen">
+        <!-- SIDEBAR -->
+        <div class="w-72 bg-zinc-950 border-r border-zinc-800 flex flex-col">
+            <!-- Logo -->
+            <div class="p-6 border-b border-zinc-800 flex items-center gap-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-amber-400 to-red-600 rounded-2xl flex items-center justify-center text-2xl font-bold">🦁</div>
+                <div>
+                    <div class="header-font text-3xl tracking-tighter font-bold">ETFC</div>
+                    <div class="text-[10px] text-amber-400 -mt-1 tracking-[2px]">UNIFIED ECOSYSTEM</div>
+                </div>
+            </div>
+
+            <!-- Event Info -->
+            <div class="px-6 py-4 border-b border-zinc-800 bg-zinc-900">
+                <div class="flex items-center justify-between text-sm">
+                    <div>
+                        <span class="text-emerald-400 font-medium">LIVE</span>
+                        <span class="ml-2 text-zinc-400">Fight Night VI • Addis Ababa</span>
+                    </div>
+                    <div class="flex items-center gap-x-1 text-xs bg-emerald-900 text-emerald-400 px-2 py-1 rounded-full">
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full live-dot"></div>
+                        ROUND 3
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="flex-1 overflow-y-auto py-6 px-3 space-y-1" id="sidebar-nav">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Footer -->
+            <div class="p-4 border-t border-zinc-800 text-xs text-zinc-500">
+                <div class="flex items-center justify-between">
+                    <div>Phoenixopia • 2026</div>
+                    <div class="flex gap-x-3">
+                        <i onclick="toggleOffline()" class="fa-solid fa-wifi cursor-pointer hover:text-amber-400" id="offline-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="flex-1 flex flex-col">
+            <!-- TOP BAR -->
+            <div class="h-16 bg-zinc-950 border-b border-zinc-800 px-8 flex items-center justify-between">
+                <div class="flex items-center gap-x-8">
+                    <div onclick="switchModule(0)" class="cursor-pointer flex items-center gap-x-2 text-amber-400 hover:text-white transition-colors">
+                        <i class="fa-solid fa-gauge-high"></i>
+                        <span class="font-medium text-sm" id="current-module">COMMAND CENTER</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-x-6">
+                    <!-- Search -->
+                    <div class="relative">
+                        <input id="global-search" 
+                               onkeyup="if(event.key === 'Enter') handleSearch(this.value)"
+                               type="text" 
+                               placeholder="Search fighters or events..." 
+                               class="bg-zinc-900 border border-zinc-700 focus:border-amber-400 w-80 pl-10 py-2.5 text-sm rounded-3xl outline-none">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-3 text-zinc-500"></i>
+                    </div>
+
+                    <div class="flex items-center gap-x-6 text-zinc-400">
+                        <i onclick="showNotifications()" class="fa-solid fa-bell cursor-pointer hover:text-white text-xl"></i>
+                        <div class="flex items-center gap-x-3 cursor-pointer" onclick="showProfile()">
+                            <div class="text-right text-sm">
+                                <div class="font-medium">Abebe Kebede</div>
+                                <div class="text-emerald-400 text-xs">Event Director</div>
+                            </div>
+                            <div class="w-9 h-9 bg-zinc-700 rounded-2xl overflow-hidden">
+                                <img src="https://picsum.photos/id/64/144/144" alt="Profile" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODULE CONTAINER -->
+            <div class="flex-1 overflow-auto p-8" id="main-content">
+                <!-- Dynamically loaded -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <!-- QR Modal -->
+    <div id="qr-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+        <div class="glass border border-amber-400/30 w-96 rounded-3xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <div class="font-medium">Dawit Bekele • Ticket #ETFC-8921</div>
+                <button onclick="closeQRModal()" class="text-zinc-400 hover:text-white">✕</button>
+            </div>
+            <div id="qr-container" class="bg-white p-6 rounded-2xl mx-auto w-64 h-64 flex items-center justify-center">
+                <!-- QR generated here -->
+            </div>
+            <div class="text-center text-xs text-zinc-400 mt-6">
+                Refreshes in <span id="qr-timer" class="font-mono text-amber-400">47s</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+        <div class="glass border border-amber-400/30 w-[420px] rounded-3xl p-8">
+            <h3 class="text-xl font-semibold mb-6">Complete Purchase • ETFC Fight Night VI</h3>
+            
+            <div class="space-y-4">
+                <div onclick="selectPayment(this)" class="payment-option flex items-center gap-x-4 p-4 rounded-2xl border border-transparent hover:border-amber-400 cursor-pointer bg-zinc-900">
+                    <i class="fa-solid fa-mobile-screen-button text-2xl w-8"></i>
+                    <div>
+                        <div class="font-medium">Telebirr</div>
+                        <div class="text-xs text-zinc-400">Instant • 250 ETB</div>
+                    </div>
+                </div>
+                
+                <div onclick="selectPayment(this)" class="payment-option flex items-center gap-x-4 p-4 rounded-2xl border border-transparent hover:border-amber-400 cursor-pointer bg-zinc-900">
+                    <i class="fa-solid fa-credit-card text-2xl w-8"></i>
+                    <div>
+                        <div class="font-medium">CBE Birr / Visa</div>
+                        <div class="text-xs text-zinc-400">Card Payment</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 flex gap-x-3">
+                <button onclick="closePaymentModal()" 
+                        class="flex-1 py-4 text-sm font-medium border border-zinc-700 rounded-2xl hover:bg-zinc-900">
+                    CANCEL
+                </button>
+                <button onclick="processPayment()" 
+                        class="flex-1 py-4 text-sm font-medium bg-gradient-to-r from-amber-400 to-red-600 rounded-2xl">
+                    PAY 250 ETB
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div id="success-toast" class="hidden fixed bottom-6 right-6 bg-emerald-600 text-white px-6 py-4 rounded-3xl flex items-center gap-x-3 shadow-2xl">
+        <i class="fa-solid fa-check-circle"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // Tailwind Script Init
+        function initTailwind() {
+            // Already included via CDN
+        }
+
+        // Modules Data
+        const modules = [
+            { id: 0, name: "Command Center", icon: "fa-gauge-high", color: "amber" },
+            { id: 1, name: "Medical Vault", icon: "fa-shield-halved", color: "emerald" },
+            { id: 2, name: "AI Matchmaking", icon: "fa-users-between-lines", color: "violet" },
+            { id: 3, name: "Digital Scoring", icon: "fa-clipboard-check", color: "sky" },
+            { id: 4, name: "Smart Ticketing", icon: "fa-ticket", color: "amber" },
+            { id: 5, name: "PPV Stream", icon: "fa-video", color: "rose" },
+            { id: 6, name: "Purse Settlement", icon: "fa-money-bill-wave", color: "emerald" },
+            { id: 7, name: "Logistics Hub", icon: "fa-truck", color: "orange" }
+        ];
+
+        let currentModule = 0;
+
+        // Mock Data
+        let fighters = [
+            { id: 1, name: "Dawit Bekele", weight: "Bantamweight", record: "12-3", status: "CLEARED", flag: "green" },
+            { id: 2, name: "Mekdes Haile", weight: "Strawweight", record: "8-2", status: "CLEARED", flag: "green" },
+            { id: 3, name: "Abebe Girma", weight: "Middleweight", record: "15-4", status: "PENDING", flag: "amber" }
+        ];
+
+        // Render Sidebar
+        function renderSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            nav.innerHTML = '';
+            
+            modules.forEach(mod => {
+                const isActive = mod.id === currentModule;
+                const div = document.createElement('div');
+                div.className = `flex items-center gap-x-3 px-6 py-3.5 mx-3 rounded-3xl cursor-pointer text-sm ${isActive ? 'nav-active' : 'hover:bg-zinc-900 text-zinc-300'}`;
+                div.innerHTML = `
+                    <i class="fa-solid ${mod.icon} w-5"></i>
+                    <span>${mod.name}</span>
+                `;
+                div.onclick = () => switchModule(mod.id);
+                nav.appendChild(div);
+            });
+        }
+
+        // Switch Module
+        function switchModule(id) {
+            currentModule = id;
+            renderSidebar();
+            loadModuleContent(id);
+        }
+
+        function loadModuleContent(id) {
+            const content = document.getElementById('main-content');
+            
+            if (id === 0) {
+                // COMMAND CENTER
+                content.innerHTML = `
+                    <div class="max-w-screen-2xl mx-auto">
+                        <div class="flex justify-between items-end mb-8">
+                            <div>
+                                <div class="uppercase tracking-widest text-xs text-amber-400 mb-1">MAY 10 2026 • MILLENNIUM HALL</div>
+                                <div class="header-font text-5xl font-bold">Command Center</div>
+                            </div>
+                            <div class="flex items-center gap-x-8 text-sm">
+                                <div class="text-center">
+                                    <div class="text-4xl font-mono text-emerald-400">87</div>
+                                    <div class="text-xs text-zinc-400">FANS SCANNED</div>
+                                </div>
+                                <div class="h-9 w-px bg-zinc-700"></div>
+                                <div class="text-center">
+                                    <div class="text-4xl font-mono text-amber-400">3</div>
+                                    <div class="text-xs text-zinc-400">ACTIVE BOUTS</div>
+                                </div>
+                                <div class="h-9 w-px bg-zinc-700"></div>
+                                <div onclick="simulateAlert()" class="bg-red-600/10 text-red-400 px-5 py-2 rounded-3xl text-sm font-medium cursor-pointer hover:bg-red-600/20">2 MEDICAL FLAGS</div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-12 gap-6">
+                            <!-- Live Map -->
+                            <div class="col-span-7 bg-zinc-900 rounded-3xl p-6">
+                                <div class="flex items-center justify-between mb-6">
+                                    <div class="font-medium">Ethiopia Live Operations</div>
+                                    <div class="text-xs bg-zinc-800 px-4 py-1.5 rounded-3xl">12 REGIONS ONLINE</div>
+                                </div>
+                                <div class="h-80 bg-[radial-gradient(#333_1px,transparent_1px)] bg-[length:40px_40px] rounded-2xl relative overflow-hidden border border-zinc-700 flex items-center justify-center">
+                                    <div class="text-center">
+                                        <div class="text-6xl mb-4">🇪🇹</div>
+                                        <div class="text-emerald-400 font-medium">ADDIS ABABA • LIVE</div>
+                                        <div class="text-xs text-zinc-500 mt-8">Topographic overlay active</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Stats -->
+                            <div class="col-span-5 space-y-6">
+                                <div class="glass rounded-3xl p-6 data-tile">
+                                    <div class="flex justify-between">
+                                        <div>
+                                            <div class="text-emerald-400 text-xl font-semibold">1,284</div>
+                                            <div class="text-zinc-400 text-sm">Tickets Sold</div>
+                                        </div>
+                                        <div class="text-4xl">🎟️</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="glass rounded-3xl p-6 data-tile">
+                                    <div class="flex justify-between">
+                                        <div>
+                                            <div class="text-sky-400 text-xl font-semibold">92%</div>
+                                            <div class="text-zinc-400 text-sm">Capacity</div>
+                                        </div>
+                                        <div class="text-4xl">🏟️</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Recent Activity -->
+                            <div class="col-span-12 bg-zinc-900 rounded-3xl p-6">
+                                <div class="font-medium mb-4">Live Activity Feed</div>
+                                <div id="activity-feed" class="space-y-3 text-sm max-h-80 overflow-auto">
+                                    <!-- JS populated -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                populateActivityFeed();
+            } 
+            else if (id === 1) {
+                // MEDICAL VAULT
+                content.innerHTML = `
+                    <div class="max-w-6xl mx-auto">
+                        <div class="header-font text-4xl font-bold mb-8">Combatant &amp; Medical Vault</div>
+                        
+                        <div class="grid grid-cols-3 gap-6" id="fighters-grid">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                `;
+                renderFighters();
+            } 
+            else if (id === 2) {
+                // AI MATCHMAKING
+                content.innerHTML = `
+                    <div class="max-w-6xl mx-auto">
+                        <div class="flex justify-between items-center mb-8">
+                            <div class="header-font text-4xl font-bold">AI Matchmaking Engine</div>
+                            <button onclick="generateSuggestions()" 
+                                    class="px-8 py-4 bg-gradient-to-r from-amber-400 to-red-600 rounded-3xl font-medium flex items-center gap-x-2">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>GENERATE SUGGESTIONS</span>
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-8">
+                            <div class="bg-zinc-900 rounded-3xl p-8">
+                                <div class="text-lg font-medium mb-6">Available Fighters</div>
+                                <div id="available-fighters" class="space-y-4">
+                                    <!-- JS populated -->
+                                </div>
+                            </div>
+                            <div class="bg-zinc-900 rounded-3xl p-8">
+                                <div class="text-lg font-medium mb-6">Suggested Matches</div>
+                                <div id="suggested-matches" class="space-y-6">
+                                    <!-- JS populated -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                renderMatchmaking();
+            } 
+            else if (id === 3) {
+                // DIGITAL SCORING
+                content.innerHTML = `
+                    <div class="max-w-4xl mx-auto">
+                        <div class="glass rounded-3xl p-10">
+                            <div class="text-center mb-8">
+                                <div class="inline-flex items-center gap-x-2 bg-red-600/10 text-red-400 text-xs font-medium px-6 py-2 rounded-3xl">
+                                    <div class="live-dot w-3 h-3 bg-red-500 rounded-full"></div>
+                                    BOUT 4 • MIDDLEWEIGHT • ROUND 2
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-8">
+                                <!-- Fighter A -->
+                                <div class="flex-1 text-center">
+                                    <div class="w-32 h-32 mx-auto bg-zinc-700 rounded-3xl mb-4 overflow-hidden">
+                                        <img src="https://picsum.photos/id/201/300/300" class="w-full h-full object-cover">
+                                    </div>
+                                    <div class="font-bold text-2xl">Abebe Girma</div>
+                                    <div class="text-emerald-400">10 - 9</div>
+                                </div>
+                                
+                                <div class="w-px bg-zinc-700 my-12"></div>
+                                
+                                <!-- Scoring Controls -->
+                                <div class="flex-1">
+                                    <div class="space-y-8">
+                                        <div class="flex justify-between items-center">
+                                            <div class="text-sm font-medium">Effective Striking</div>
+                                            <div class="flex gap-x-2">
+                                                <button onclick="this.parentElement.parentElement.querySelector('.score').innerHTML = '10-9 ABE';" class="px-5 py-2 text-xs bg-zinc-800 hover:bg-amber-400 hover:text-black rounded-2xl">ABE</button>
+                                                <button onclick="this.parentElement.parentElement.querySelector('.score').innerHTML = '10-9 GIR';" class="px-5 py-2 text-xs bg-zinc-800 hover:bg-amber-400 hover:text-black rounded-2xl">GIR</button>
+                                            </div>
+                                        </div>
+                                        <div class="h-px bg-zinc-700"></div>
+                                        <div onclick="submitScore()" class="bg-gradient-to-r from-amber-400 to-red-600 h-16 rounded-3xl flex items-center justify-center text-xl font-semibold cursor-pointer active:scale-95 transition-transform">
+                                            SUBMIT ROUND SCORE
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } 
+            else if (id === 4) {
+                // TICKETING
+                content.innerHTML = `
+                    <div class="max-w-2xl mx-auto text-center">
+                        <div class="mb-12">
+                            <div class="inline-flex px-6 py-2 bg-emerald-900 text-emerald-300 rounded-3xl text-sm mb-6">SECURE ENTRY • DYNAMIC QR</div>
+                            <h2 class="header-font text-5xl font-bold mb-3">Your Ticket is Ready</h2>
+                            <p class="text-zinc-400">Dawit Bekele • Section C • Row 12 • Seat 8</p>
+                        </div>
+                        
+                        <div onclick="showQR()" class="mx-auto w-80 h-80 bg-white p-8 rounded-3xl cursor-pointer shadow-2xl">
+                            <div class="border-2 border-dashed border-zinc-300 w-full h-full rounded-2xl flex items-center justify-center text-black font-mono text-xs">
+                                [ DYNAMIC QR CODE ]<br>
+                                <span class="text-[10px]">TAP TO ACTIVATE</span>
+                            </div>
+                        </div>
+                        
+                        <button onclick="showPaymentModal()" 
+                                class="mt-16 px-16 py-6 bg-white text-black font-semibold rounded-3xl text-lg">
+                            BUY ADDITIONAL TICKETS
+                        </button>
+                    </div>
+                `;
+            } 
+            else if (id === 5) {
+                // PPV STREAM
+                content.innerHTML = `
+                    <div class="max-w-6xl mx-auto">
+                        <div class="aspect-video bg-black rounded-3xl overflow-hidden relative mb-8 border border-zinc-700">
+                            <div class="absolute inset-0 bg-[linear-gradient(45deg,#111_25%,transparent_25%,transparent_75%,#111_75%)] bg-[length:60px_60px] opacity-40"></div>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div onclick="fakePlayVideo(this)" class="w-24 h-24 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-5xl cursor-pointer hover:scale-110 transition-transform">▶</div>
+                            </div>
+                            <div class="absolute top-6 left-6 bg-black/60 px-4 py-1 rounded-3xl text-xs flex items-center gap-x-2">
+                                <div class="w-2 h-2 bg-red-500 rounded-full live-dot"></div>
+                                <span>LIVE • 12,459 WATCHING</span>
+                            </div>
+                            <div class="absolute bottom-6 right-6 bg-black/70 px-5 py-2 rounded-3xl text-xs flex items-center gap-x-4">
+                                <span onclick="voteFan(this)" class="cursor-pointer">👍 68%</span>
+                                <span onclick="voteFan(this)" class="cursor-pointer">👎 32%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-6">
+                            <div class="flex-1 bg-zinc-900 rounded-3xl p-6">
+                                <div class="font-medium mb-4">Fan Comments (Live)</div>
+                                <div class="text-sm space-y-4 text-zinc-300">
+                                    <div>"Dawit just landed that spinning elbow 🔥"</div>
+                                    <div>"This is the best card in ETFC history"</div>
+                                </div>
+                            </div>
+                            <div class="w-80 bg-zinc-900 rounded-3xl p-6">
+                                <div class="font-medium">Fight Stats</div>
+                                <div class="mt-8 space-y-8">
+                                    <div class="flex justify-between"><span>Significant Strikes</span><span class="font-mono">47 - 31</span></div>
+                                    <div class="flex justify-between"><span>Takedowns</span><span class="font-mono">3/5</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } 
+            else if (id === 6) {
+                // PURSE
+                content.innerHTML = `
+                    <div class="max-w-4xl mx-auto bg-zinc-900 rounded-3xl p-10">
+                        <h2 class="text-3xl font-semibold mb-10">Smart Purse Settlement</h2>
+                        <div class="space-y-8">
+                            ${fighters.map(f => `
+                                <div class="flex justify-between items-center border-b border-zinc-700 pb-8 last:border-none last:pb-0">
+                                    <div class="flex items-center gap-x-6">
+                                        <div class="w-12 h-12 bg-zinc-700 rounded-2xl"></div>
+                                        <div>
+                                            <div class="font-semibold">${f.name}</div>
+                                            <div class="text-xs text-zinc-400">${f.record}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-3xl font-mono text-emerald-400">28,500 ETB</div>
+                                        <button onclick="confirmPayout('${f.name}')" 
+                                                class="mt-3 text-xs bg-emerald-600 hover:bg-emerald-500 px-8 py-3 rounded-3xl">DISBURSE</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } 
+            else {
+                content.innerHTML = `<div class="flex items-center justify-center h-full text-3xl text-zinc-500">Module ${modules[id].name} coming in Phase 2</div>`;
+            }
+        }
+
+        function populateActivityFeed() {
+            const feed = document.getElementById('activity-feed');
+            if (!feed) return;
+            feed.innerHTML = `
+                <div class="flex gap-3 text-xs"><span class="text-emerald-400 font-mono">14:32</span><span>Ticket scanned at Gate 3</span></div>
+                <div class="flex gap-3 text-xs"><span class="text-emerald-400 font-mono">14:31</span><span>Judge 2 submitted Round 2</span></div>
+                <div class="flex gap-3 text-xs"><span class="text-amber-400 font-mono">14:29</span><span>Dawit Bekele medical cleared</span></div>
+            `;
+        }
+
+        function renderFighters() {
+            const container = document.getElementById('fighters-grid');
+            if (!container) return;
+            
+            container.innerHTML = fighters.map(f => `
+                <div class="fighter-card bg-zinc-900 rounded-3xl p-6 cursor-pointer hover:ring-2 hover:ring-offset-4 hover:ring-offset-zinc-950 hover:ring-amber-400" onclick="viewFighter(${f.id})">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="font-semibold text-xl">${f.name}</div>
+                            <div class="text-zinc-400">${f.weight}</div>
+                        </div>
+                        <div class="text-xs uppercase tracking-widest px-4 py-2 ${f.flag === 'green' ? 'bg-emerald-900 text-emerald-400' : 'bg-amber-900 text-amber-400'} rounded-3xl">${f.status}</div>
+                    </div>
+                    <div class="mt-8 text-5xl font-mono text-zinc-600">${f.record}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderMatchmaking() {
+            const avail = document.getElementById('available-fighters');
+            if (avail) {
+                avail.innerHTML = fighters.map(f => `
+                    <div class="flex justify-between items-center p-4 bg-zinc-800 rounded-2xl">
+                        <div>${f.name}</div>
+                        <div class="text-xs text-zinc-400">${f.record}</div>
+                    </div>
+                `).join('');
+            }
+            
+            const suggested = document.getElementById('suggested-matches');
+            if (suggested) {
+                suggested.innerHTML = `
+                    <div class="p-6 border border-amber-400/30 rounded-3xl">
+                        <div class="flex justify-between">
+                            <div><span class="font-semibold">Dawit Bekele</span> vs <span class="font-semibold">Solomon Tesfaye</span></div>
+                            <div class="text-emerald-400 text-xs">92% MATCH</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function generateSuggestions() {
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').textContent = "3 new matches generated by AI";
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function showQR() {
+            document.getElementById('qr-modal').classList.remove('hidden');
+            // Fake QR
+            const container = document.getElementById('qr-container');
+            container.innerHTML = `
+                <div class="w-52 h-52 border-8 border-black flex items-center justify-center text-black font-mono text-[10px] leading-none text-center">
+                    ETFC<br>
+                    892147<br>
+                    0510<br>
+                    DAWIT
+                </div>
+            `;
+            startQRCountdown();
+        }
+
+        function closeQRModal() {
+            document.getElementById('qr-modal').classList.add('hidden');
+        }
+
+        let qrInterval;
+        function startQRCountdown() {
+            let time = 47;
+            const timerEl = document.getElementById('qr-timer');
+            if (qrInterval) clearInterval(qrInterval);
+            qrInterval = setInterval(() => {
+                time--;
+                timerEl.textContent = time + "s";
+                if (time <= 0) {
+                    clearInterval(qrInterval);
+                    time = 47;
+                    startQRCountdown();
+                }
+            }, 900);
+        }
+
+        function showPaymentModal() {
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        function selectPayment(el) {
+            document.querySelectorAll('.payment-option').forEach(opt => {
+                opt.classList.remove('border-amber-400', 'ring-1');
+            });
+            el.classList.add('border-amber-400', 'ring-1');
+        }
+
+        function processPayment() {
+            closePaymentModal();
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').innerHTML = `✅ Payment successful! PPV access granted.`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        function confirmPayout(name) {
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').textContent = `${name} purse disbursed via Telebirr`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function submitScore() {
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').textContent = "Score submitted • Aggregate updated";
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+
+        function fakePlayVideo(el) {
+            el.innerHTML = `<span class="text-amber-400 text-2xl">LIVE</span>`;
+            setTimeout(() => {
+                const toast = document.getElementById('success-toast');
+                document.getElementById('toast-message').textContent = "Stream connected • 4K feed";
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 1800);
+            }, 800);
+        }
+
+        function voteFan(el) {
+            el.style.color = "#D4AF37";
+            setTimeout(() => {
+                const toast = document.getElementById('success-toast');
+                document.getElementById('toast-message').textContent = "Vote recorded. Thank you!";
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 1500);
+            }, 300);
+        }
+
+        function simulateAlert() {
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').innerHTML = `🚨 Medical flag raised for fighter #3`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        function showNotifications() {
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').textContent = "No new notifications";
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 1800);
+        }
+
+        function showProfile() {
+            alert("👋 Welcome back, Abebe Kebede.\nETFC Event Director since March 2025.");
+        }
+
+        function handleSearch(query) {
+            if (query.trim() === "") return;
+            const toast = document.getElementById('success-toast');
+            document.getElementById('toast-message').textContent = `Results for "${query}"`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+
+        function toggleOffline() {
+            const icon = document.getElementById('offline-icon');
+            if (icon.classList.contains('fa-wifi')) {
+                icon.classList.remove('fa-wifi');
+                icon.classList.add('fa-plane');
+                icon.style.color = '#f59e0b';
+            } else {
+                icon.classList.add('fa-wifi');
+                icon.classList.remove('fa-plane');
+                icon.style.color = '';
+            }
+        }
+
+        function viewFighter(id) {
+            alert(`Opening secure profile for fighter #${id}\n\nMedical history and clearance status available.`);
+        }
+
+        // Initialize everything
+        function initializeApp() {
+            initTailwind();
+            renderSidebar();
+            loadModuleContent(0);
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.metaKey && e.key === "k") {
+                    e.preventDefault();
+                    document.getElementById('global-search').focus();
+                }
+            });
+            
+            // Demo live update
+            setInterval(() => {
+                if (currentModule === 0 && document.getElementById('activity-feed')) {
+                    populateActivityFeed();
+                }
+            }, 8000);
+            
+            console.log('%cETFC Unified Ecosystem Demo ready. Built as high-fidelity prototype for Phoenixopia Solution PLC.', 'color:#D4AF37; font-family:monospace');
+        }
+
+        // Developer README (in console)
+        console.log(`
+ETFC UNIFIED ECOSYSTEM - FRONTEND PROTOTYPE
+============================================
+• Single file SPA with Tailwind + vanilla JS
+• Backend ready: Replace mock data with fetch() to /api/*
+• Offline-first: Service Worker can be registered
+• Payment callbacks simulate Telebirr / CBE success
+• Ready for Node.js / Python backend integration
+        `);
+
+        // Boot app
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
+```
